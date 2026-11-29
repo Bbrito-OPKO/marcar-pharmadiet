@@ -30,11 +30,8 @@
   .cell.avail{background:#EAF2FB;color:var(--navy);font-weight:800;cursor:pointer;border:1.5px solid transparent;transition:.15s}
   .cell.avail:hover{border-color:#9CC0E8}
   .cell.avail.dot::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);margin-top:3px}
-  .cell.alt{background:#fff;color:var(--navy);font-weight:800;cursor:pointer;border:1.5px dashed var(--line);transition:.15s}
-  .cell.alt:hover{border-color:#9CC0E8}
   .cell.sel{background:var(--navy);color:#fff}
   .cell.sel.dot::after{background:#fff}
-  .cell.alt.sel{background:var(--navy);color:#fff;border-style:solid}
   .cell.today{box-shadow:inset 0 0 0 1.5px #B9D3EE;border-radius:14px}
   .times-h{font-weight:800;color:var(--navy);font-size:16px;text-transform:capitalize;margin-bottom:12px;text-align:center;white-space:nowrap}
   .hint{color:var(--muted);font-size:14px;line-height:1.5;margin-top:36px;text-align:center;max-width:170px}
@@ -42,8 +39,6 @@
   .chip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 6px;font-size:14px;font-weight:800;color:var(--navy);cursor:pointer;transition:.15s;text-align:center}
   .chip:hover{border-color:#9CC0E8;background:#F3F8FF}
   .chip.sel{border-color:var(--navy);background:var(--navy);color:#fff}
-  .chip.pend{border-style:dashed}
-  .chip.pend.sel{border-style:solid}
   .pend-note{color:var(--muted);font-size:11px;line-height:1.4;margin-top:6px;text-align:center;max-width:170px}
   /* seletores livres (2026-07-27): hora fora da grelha e dia fora dos propostos. TODOS capados a
      170px pela mesma razão do .hint/.pend-note/.confbtn — a coluna das horas é max-content */
@@ -59,7 +54,7 @@
   .freeh,.freem{flex:1;min-width:0;padding:10px 4px}
   .freeday{display:block;width:100%;max-width:170px;margin:6px auto 0;padding:10px 6px}
   .freeh:focus,.freem:focus,.freeday:focus{border-color:#9CC0E8}
-  .freeh:focus-visible,.freem:focus-visible,.freeday:focus-visible,.cell.avail:focus-visible,.cell.alt:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+  .freeh:focus-visible,.freem:focus-visible,.freeday:focus-visible,.cell.avail:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
   .freeh option,.freem option,.freeday option{text-align:left}
   /* passo de confirmacao (2026-07-27): o chip so SELECIONA, e este botao e que envia */
   /* max-width 170px pela MESMA razão do .hint/.pend-note: a coluna das horas é max-content e o
@@ -69,7 +64,7 @@
   .confbtn.pend{background:var(--navy)}
   .confbtn.pend:hover{background:var(--navy-d)}
   .confbtn[disabled]{opacity:.6;cursor:default}
-  .confbtn:active,.chip:active,.cell.avail:active,.cell.alt:active{transform:scale(.98)}
+  .confbtn:active,.chip:active,.cell.avail:active{transform:scale(.98)}
   .busy::after{content:"";animation:dots 1.2s steps(1,end) infinite}
   @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
   @keyframes confin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -305,36 +300,15 @@ function render(payloadPronto,viva,abrirDia){
   var AGT=(viva&&viva.ag)||agTexto(false,null);
   IMP=(data&&data.v===4&&viva&&viva.imp)?viva.imp:null;
   if(data&&data.v===4&&viva){data={};for(var kk in DADO){if(Object.prototype.hasOwnProperty.call(DADO,kk))data[kk]=DADO[kk];}data.b=viva.b;data.d=janelaHp(viva.d,DADO.hp);}
-  // byDate = {iso:{starts,exA,exP}} (listas de 'HH:MM').
-  // Formato do dia: [offset,[horas]] (2 elementos, links v:2 de 2026-07-27+) · [offset,[normal],
-  // [exA],[exP]] (4 elementos, links 2026-07-23..26, sugestões de hora por chips) · [offset,
-  // [horas],[]] (3 elementos, o 3.º era o busy e é ignorado — a página não expõe marcações do
-  // calendário, decisão de segurança 2026-07-23). A deteção dos chips extra é pelo length>=4, por
-  // isso o formato v:2 de 2 elementos degrada exatamente como o de 3. Em cada lista: >=24 =
-  // minutos desde a meia-noite (ex. 850 = 14:10); <24 = hora inteira (links pré-2026-07-18).
-  // Suporta ainda a máscara antiga e o ?s legado.
-  // data.ad = dias ALTERNATIVOS pré-calculados, só nos links 2026-07-23..26 (mesma forma, offsets
-  // relativos ao mesmo b, podem ser negativos). exA agenda logo; exP fica "sujeita a confirmação".
-  // NADA disto vive nos links v:2 — ver o bloco NOVO mais abaixo.
-  var byDate={}, altByDate={};
-  var HRSm=['10:00','11:15','12:30','15:00','16:15'];
-  function m2list(a){var o=[];(a||[]).forEach(function(v){o.push(m2h(v<24?v*60:v));});return o;}
-  function addDia(map,base,pr){var dt=new Date(base);dt.setDate(dt.getDate()+pr[0]);var iso=isoOf(dt);var st=[];
-    if(Object.prototype.toString.call(pr[1])==='[object Array]'){st=m2list(pr[1]);}
-    else{for(var i=0;i<HRSm.length;i++){if(pr[1]&(1<<i))st.push(HRSm[i]);}}
-    var novo=pr.length>=4;
-    map[iso]={starts:st,exA:novo?m2list(pr[2]):[],exP:novo?m2list(pr[3]):[]};}
+  // byDate = {iso:{starts}} (listas de 'HH:MM'). O dia é [offset a partir do `b`, [minutos desde a
+  // meia-noite]] (ex. 850 = 14:10). Um dia sem lista no 2.º lugar fica sem horas. As horas passam
+  // pelo m2h() e saem sempre HH:MM: nada do payload vai cru para o innerHTML.
+  var byDate={};
+  function addDia(map,base,pr){var dt=new Date(base);dt.setDate(dt.getDate()+pr[0]);var iso=isoOf(dt);
+    var st=(Object.prototype.toString.call(pr[1])==='[object Array]')?pr[1].map(function(v){return m2h(v);}):[];
+    map[iso]={starts:st};}
   if(data&&data.d&&data.b){ var base=parseD(data.b);
-    data.d.forEach(function(pr){addDia(byDate,base,pr);});
-    if(data.ad&&data.ad.length)data.ad.forEach(function(pr){addDia(altByDate,base,pr);});
-  } else if(data&&data.s&&data.s.length){ data.s.forEach(function(iso){var dd=iso.slice(0,10),tt=iso.split('T')[1]||'10:00';
-    /* Ramo LEGADO (`s`, links anteriores a 2026-07). No formato novo as horas passam pelo m2h()
-       e são numéricas; aqui vinham cruas do payload e iam parar ao innerHTML dos chips — um
-       `?q=` com `s:["2026-08-05T\" onclick=..."]` executava script nesta página. Não há sessão
-       nem segredos aqui, mas é phishing num domínio de confiança. Uma hora ou é HH:MM ou não é
-       hora. 2026-08-01. */
-    var mm=/^(\d\d:\d\d)(:\d\d)?$/.exec(tt); if(!mm)return;   // tolera o ISO com segundos, rejeita tudo o resto
-    (byDate[dd]=byDate[dd]||{starts:[],exA:[],exP:[]}).starts.push(mm[1]);}); }
+    data.d.forEach(function(pr){addDia(byDate,base,pr);}); }
   /* O QUE JÁ PASSOU NÃO SE OFERECE (01/10/2026, G3 do go-live). Um link velho mostrava os dias
      de há semanas como clicáveis; o relé recusava ("slot fora da janela") e a página dizia
      "Pedido enviado". Hoje: dia anterior a hoje sai, e hoje só ficam as horas ainda por vir.
@@ -344,10 +318,9 @@ function render(payloadPronto,viva,abrirDia){
   var _ag=new Date(), HOJE=isoOf(_ag), AGORA=m2h(_ag.getHours()*60+_ag.getMinutes());
   function semPassado(map){Object.keys(map).forEach(function(k){
     if(k<HOJE){delete map[k];return;}
-    if(k===HOJE){var fut=function(t){return t>AGORA;};map[k].starts=map[k].starts.filter(fut);map[k].exA=map[k].exA.filter(fut);map[k].exP=map[k].exP.filter(fut);}});}
-  semPassado(byDate); semPassado(altByDate);
+    if(k===HOJE){var fut=function(t){return t>AGORA;};map[k].starts=map[k].starts.filter(fut);}});}
+  semPassado(byDate);
   var dates=Object.keys(byDate).filter(function(k){return byDate[k].starts.length;}).sort();
-  var altDates=Object.keys(altByDate).filter(function(k){var d2=altByDate[k];return (d2.starts.length||d2.exA.length||d2.exP.length)&&!byDate[k];}).sort();
   /* v:4 com a lista viva VAZIA (as horas da zona levadas agora, o `dp` não deixou nada, ou a última
      hora acabou de ir num `ocupada`) não é um link que passou: é o calendário de sempre sem dias
      livres, com o "Nenhum destes dias dá jeito?" já aberto (o pedido vai às Sugestões). Sem texto
@@ -358,24 +331,19 @@ function render(payloadPronto,viva,abrirDia){
     vivaVazia=Object.keys(rec).some(function(k){return rec[k].starts.length;});}
   /* Marcado neste aparelho num v:4: a confirmação ganha a tudo, também à lista viva vazia (a hora
      dele saiu da lista por ser dele). O `done` é a mesma função de mais abaixo (declaração, sobe).
-     Os links antigos ficam pela ordem de sempre, mais abaixo. */
+     Os outros links seguem a ordem de mais abaixo. */
   if(data&&data.v===4&&data.id){var prev4=marcPrev(lsGet('pharma_marcado_'+String(data.id)));
     if(prev4){SID=String(data.id);var pd4=prev4.indexOf('ap|')===0;done(pd4?prev4.slice(3):prev4,true,pd4);return;}}
   if(!dates.length&&!vivaVazia&&tinhaDatas){card.innerHTML='<h1>Este link já passou</h1><p class="warn">Os dias deste link já passaram. Por favor responda diretamente à mensagem que recebeu e combinamos outro dia.</p>';return;}
   if(!dates.length&&!vivaVazia){card.innerHTML='<h1>Link inválido</h1><p class="warn">Este link de marcação não tem datas. Por favor responda diretamente à mensagem.</p>';return;}
   // (2026-07-22, decisao do Bruno) os botoes "Confirmar por WhatsApp/email" foram removidos:
   // o rele + confirmacao automatica fecham o ciclo; fica so o "Adicionar ao meu calendario".
-  // NOVO (links v:2, 2026-07-27): os chips exA/exP e os dias alternativos pré-calculados
-  // desapareceram. "Prefere outra hora?" abre um seletor livre de hora (passos de 15 min) e
-  // "Nenhum destes dias dá jeito?" abre um seletor de dia útil + hora — QUALQUER pedido por estas
-  // vias é pendente (fila de Sugestões do Bruno). Toda a lógica nova está gated por este flag: os
-  // links JÁ ENVIADOS (3/4 elementos, sem v) continuam a comportar-se exatamente como hoje.
-  var NOVO=!!(data&&data.v>=2);
-  /* O URL do relé NUNCA vem do payload (2026-08-01). Era `data.r||DEFAULT_R`, e o
-     `rotaPickerPayload` nunca escreveu um `r` — o campo só podia existir num link forjado à mão.
-     Um `?q=<base64>` construído por terceiros apontava assim o POST (com `k`, `c`, `slot`, `id`
-     e o `w`) para um servidor arbitrário, a partir do domínio de confiança do GitHub Pages. Não
-     vazava segredo novo, mas era uma exfiltração/redireção de graça. Código morto — fora. */
+  // "Prefere outra hora?" abre um seletor livre de hora (passos de 15 min) e "Nenhum destes dias
+  // dá jeito?" abre um seletor de dia útil + hora: QUALQUER pedido por estas vias é pendente (fila
+  // de Sugestões do Bruno).
+  /* O URL do relé NUNCA vem do payload: um `?q=<base64>` construído por terceiros apontaria o POST
+     (com `k`, `c`, `slot`, `id` e `s`) para um servidor arbitrário, a partir do domínio de confiança
+     do GitHub Pages. */
   var R=DEFAULT_R;
   var LSK='pharma_marcado_'+String(data.id||'');
   SID=String(data.id||(''+Date.now()));   // UMA vez por render: o retry reenvia o MESMO id
@@ -396,15 +364,16 @@ function render(payloadPronto,viva,abrirDia){
   // pendente de confirmação → variante certa ao reabrir.
   var prev=data.id?marcPrev(lsGet(LSK)):null;
   if(prev){var pd=prev.indexOf('ap|')===0;done(pd?prev.slice(3):prev,true,pd);return;}
-  /* LINK v:3 (as "3 horas reservadas"): não vale. Mostra o ecrã da recusa `auth`/`k` e não desenha o
-     calendário (o do v:2 não confere a agenda), por isso nenhum pedido sai. O v:3 já marcado (acima) ou
-     com os dias todos passados (mais acima) mostra isso. */
-  if(data.v===3){recusado('auth');return;}
-  // calendário 4 semanas (Seg–Sex) a partir da segunda da 1.ª semana com vaga (oferecida ou alternativa)
+  /* SÓ OS LINKS v:2 E v:4 TÊM CALENDÁRIO (lista branca). Outro `v` (o v:3 das "3 horas reservadas", um
+     link sem `v`, um `v` em texto, um número que a página não conhece) mostra o ecrã da recusa `auth`/`k`
+     e não desenha nada, por isso nenhum pedido sai. Um formato novo nasce recusado até ser declarado
+     aqui. O link já marcado (acima) ou com os dias todos passados (mais acima) mostra isso. */
+  if(data.v!==2&&data.v!==4){recusado('auth');return;}
+  // calendário 4 semanas (Seg–Sex) a partir da segunda da 1.ª semana com vaga
   // v:4 com a lista viva vazia: a partir da semana de hoje (ao fim de semana, da seguinte)
   var start;
   if(vivaVazia){start=parseD(HOJE);if(start.getDay()===6)start.setDate(start.getDate()+2);else if(start.getDay()===0)start.setDate(start.getDate()+1);}
-  else start=parseD((altDates.length&&altDates[0]<dates[0])?altDates[0]:dates[0]);
+  else start=parseD(dates[0]);
   var off=(start.getDay()+6)%7; start.setDate(start.getDate()-off);
   var cells=[]; for(var w=0;w<4;w++){for(var wd=0;wd<5;wd++){var dt=new Date(start);dt.setDate(dt.getDate()+w*7+wd);cells.push(isoOf(dt));}}
   var lastc=parseD(cells[cells.length-1]);
@@ -418,14 +387,10 @@ function render(payloadPronto,viva,abrirDia){
   cells.forEach(function(iso){var dt=parseD(iso);var num=dt.getDate();var mlbl=(num===1?('<small>'+MESc[dt.getMonth()]+'</small>'):'');
     var td=(iso===isoOf(new Date()))?' today':'';   // marca do dia de hoje (sempre no FIM da lista de classes)
     if(byDate[iso]&&byDate[iso].starts.length)h+='<div class="cell avail dot'+td+'" data-iso="'+iso+'">'+num+mlbl+'</div>';
-    else if(altDates.indexOf(iso)>=0)h+='<div class="cell'+td+'" data-alt="'+iso+'">'+num+mlbl+'</div>';
     else h+='<div class="cell'+td+'">'+num+mlbl+'</div>';});
   h+='</div>';
-  // dias alternativos: só ficam clicáveis (estilo .alt) depois do clique — uma vez, sem toggle;
-  // dias impossíveis nem sequer vêm no payload (sem mensagens de impossibilidade)
-  // v:2 → o botão está SEMPRE lá (abre o seletor livre de dia+hora); links antigos só o mostram
-  // se o payload trouxer dias alternativos pré-calculados
-  if(NOVO||altDates.length)h+='<button class="altbtn" type="button">Nenhum destes dias dá jeito?</button>';
+  // o botão está SEMPRE lá: abre o seletor livre de dia+hora
+  h+='<button class="altbtn" type="button">Nenhum destes dias dá jeito?</button>';
   h+='</div><div class="pane-times" id="times"><p class="hint">Escolha um dia para ver as horas disponíveis.</p></div></div>';
   card.innerHTML=h;
   var timesEl=document.getElementById('times');
@@ -444,13 +409,9 @@ function render(payloadPronto,viva,abrirDia){
       render(payloadPronto,nova,diaAberto);
     });
   };});
-  card.querySelectorAll('.altbtn').forEach(function(b){b.onclick=function(){
-    if(NOVO){pickFreeDay();return;}   // v:2: seletor livre de dia+hora (o botão fica, para se poder voltar a abrir)
-    b.style.display='none';
-    card.querySelectorAll('.cell').forEach(function(z){var ai=z.getAttribute&&z.getAttribute('data-alt');if(!ai)return;
-      z.classList.add('alt');z.onclick=function(){pickDay(ai,z);};});
-  };});
-  // ---- seletores livres (v:2) ----
+  // seletor livre de dia+hora (o botão fica, para se poder voltar a abrir)
+  card.querySelectorAll('.altbtn').forEach(function(b){b.onclick=function(){pickFreeDay();};});
+  // ---- seletores livres ----
   // Horas 08–19 × minutos 00/15/30/45. A 1.ª opção é vazia de propósito: sem escolha explícita não
   // aparece botão de envio (o pedido é pendente, não se manda por engano).
   // `dia`: com o IMP do relé, a hora sem nenhum minuto possível e o minuto impossível ficam desativados
@@ -509,12 +470,10 @@ function render(payloadPronto,viva,abrirDia){
   function enviar(isoT,ap,btnEl,onErr){
     if(_sending||janelaAberta())return; _sending=true;
     if(btnEl){btnEl.disabled=true;btnEl.className='confbtn'+(ap?' pend':'')+' busy';btnEl.innerHTML='A enviar';}
-    // s = assinatura do link longo (desde 14/09): so vale para este id e este cliente.
-    // w = o segredo de escrita, que so os links longos ANTERIORES a 14/09 ainda trazem.
-    // Nenhum dos dois esta embutido nesta pagina, que e publica: vem no payload do link.
+    // s = assinatura do link longo: so vale para este id e este cliente. Nao esta embutida nesta
+    // pagina, que e publica: vem no payload do link.
     var body={k:data.k||'',c:data.c||'',slot:isoT,id:SID};
     if(data.s)body.s=data.s;
-    if(data.w)body.w=data.w;
     if(ap)body.ap=1;
     if(CURTO4)body.ag=AGT;   // o registo (B1 parte 4): só o link curto v:4; nunca muda o que o relé decide
     /* A RESPOSTA DO RELÉ É LIDA. O Apps Script responde com CORS legível (o 302 e o 200 do
@@ -569,7 +528,7 @@ function render(payloadPronto,viva,abrirDia){
     for(var k in v){if(Object.prototype.hasOwnProperty.call(v,k))o[k]=v[k];}
     o.d=v.d.map(function(pr){var dt=new Date(b0);dt.setDate(dt.getDate()+pr[0]);
       if(isoOf(dt)!==dia)return pr;
-      return [pr[0],pr[1].filter(function(x){return m2h(x<24?x*60:x)!==hora;})];});
+      return [pr[0],pr[1].filter(function(x){return m2h(x)!==hora;})];});
     return o;
   }
   function ocupada(isoT,txt){
@@ -601,36 +560,26 @@ function render(payloadPronto,viva,abrirDia){
   }
   // O clique num chip SELECIONA (2026-07-27) — envia só o botão de confirmação por baixo. Um toque
   // acidental no telemóvel deixou de fazer uma marcação. Estado por painel de dia (selT/selAp/
-  // errState) + draw() a re-renderizar o painel inteiro, no estilo do resto da página. Expandir
-  // "Prefere outra hora?" abre um closure novo → perde a seleção (aceite).
-  function pickDay(iso,cell,expand){
+  // errState) + draw() a re-renderizar o painel inteiro, no estilo do resto da página.
+  function pickDay(iso,cell){
     card.querySelectorAll('.cell').forEach(function(z){z.classList.remove('sel');});
     cell.classList.add('sel'); diaAberto=iso;
-    var f=fmt(iso+'T00:00'); var day=byDate[iso]||altByDate[iso];
+    var f=fmt(iso+'T00:00'); var day=byDate[iso];
     var selT=null,selAp=0,errState=false,first=true;
-    var freeOpen=false,freeH='',freeM='00';   // v:2: seletor livre de hora dentro DESTE dia
+    var freeOpen=false,freeH='',freeM='00';   // seletor livre de hora dentro DESTE dia
     function draw(){
       var hh='<div class="times-h"><span class="th-wd">'+f.wd+'</span><span class="th-sep">, </span><span class="th-dm">'+f.dm+'</span></div>';
       hh+='<div class="slots">';
-      // expand ("Prefere outra hora?" nos links ANTIGOS): junta exA (iguais às normais, fluxo
-      // automático) e exP (tracejadas, data-ap=1 → sujeitas a confirmação do Bruno), cronológico
-      var chips=day.starts.map(function(t){return {t:t,ap:0};});
-      if(expand){day.exA.forEach(function(t){chips.push({t:t,ap:0});});day.exP.forEach(function(t){chips.push({t:t,ap:1});});}
-      chips.sort(function(a,b){return a.t<b.t?-1:(a.t>b.t?1:0);});
+      var chips=day.starts.slice().sort();
       // o chip só fica selecionado se a ESCOLHA for dele: a hora livre tem sempre ap=1, por isso
       // uma hora livre que calhe coincidir com um chip não o acende (são mutuamente exclusivos)
-      chips.forEach(function(c2){hh+='<button class="chip'+(c2.ap?' pend':'')+((c2.t===selT&&c2.ap===selAp)?' sel':'')+'" data-t="'+c2.t+'"'+(c2.ap?' data-ap="1"':'')+'>'+c2.t.replace(':','h')+'</button>';});
+      chips.forEach(function(t){hh+='<button class="chip'+((t===selT&&selAp===0)?' sel':'')+'" data-t="'+t+'">'+t.replace(':','h')+'</button>';});
       hh+='</div>';
-      if(NOVO){
-        // v:2: o "Prefere outra hora?" abre o seletor livre (não há chips extra); a lista de horas
-        // do dia continua visível por cima e a seleção sobrevive a abrir/usar o seletor
-        if(!freeOpen)hh+='<button class="morebtn" type="button">Prefere outra hora?</button>';
-        else hh+='<div class="freelbl">Outra hora neste dia:</div><div class="freerow">'+selHoras('freeh',freeH,iso)+selMinutos('freem',freeM,iso,freeH)+'</div>'
-                +'<div class="pend-note">'+NOTA_PEND+'</div>';
-      }else{
-        if(!expand&&(day.exA.length||day.exP.length))hh+='<button class="morebtn" type="button">Prefere outra hora?</button>';
-        if(expand&&day.exP.length)hh+='<div class="pend-note">Horas assinaladas: sujeitas a confirmação da nossa parte</div>';
-      }
+      // o "Prefere outra hora?" abre o seletor livre; a lista de horas do dia continua visível por
+      // cima e a seleção sobrevive a abrir/usar o seletor
+      if(!freeOpen)hh+='<button class="morebtn" type="button">Prefere outra hora?</button>';
+      else hh+='<div class="freelbl">Outra hora neste dia:</div><div class="freerow">'+selHoras('freeh',freeH,iso)+selMinutos('freem',freeM,iso,freeH)+'</div>'
+              +'<div class="pend-note">'+NOTA_PEND+'</div>';
       if(selT&&selAp&&horaImp(iso,selT)){
         hh+='<div class="senderr">'+AVISO_HORA_IMP+'</div>';
       }else if(errState){
@@ -642,8 +591,8 @@ function render(payloadPronto,viva,abrirDia){
           +(selAp?'Pedir esta hora':'Confirmar')+' — '+fs.wd.slice(0,3)+', '+fs.dm+' às '+fs.hr+(selAp?' (sujeita a confirmação)':'')+'</button>';
       }
       timesEl.innerHTML=hh;
-      timesEl.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){selT=b.dataset.t;selAp=String(b.dataset.ap||'')==='1'?1:0;errState=false;draw();};});
-      timesEl.querySelectorAll('.morebtn').forEach(function(b){b.onclick=function(){if(NOVO){freeOpen=true;draw();}else pickDay(iso,cell,true);};});
+      timesEl.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){selT=b.dataset.t;selAp=0;errState=false;draw();};});
+      timesEl.querySelectorAll('.morebtn').forEach(function(b){b.onclick=function(){freeOpen=true;draw();};});
       timesEl.querySelectorAll('.freeh').forEach(function(s){s.onchange=function(){freeH=s.value||'';errState=false;
         if(freeH){selT=freeH+':'+freeM;selAp=1;}else if(selAp){selT=null;} draw();};});
       timesEl.querySelectorAll('.freem').forEach(function(s){s.onchange=function(){freeM=s.value||'00';errState=false;
@@ -657,10 +606,11 @@ function render(payloadPronto,viva,abrirDia){
   if(abrirDia&&data.v===4){card.querySelectorAll('.cell.avail').forEach(function(c){if(c.dataset.iso===abrirDia)pickDay(abrirDia,c);});}
   if(vivaVazia)pickFreeDay();   // v:4 sem dias livres: o seletor de outro dia já aberto
 }
-/* LINK CURTO (2026-07-27). Dois formatos de link, e os dois têm de continuar a funcionar:
-     ?q=<base64>  — o payload inteiro no URL (todos os links enviados até 27/07). Nada muda.
-     ?i=<id>      — só o id; o payload vem do relé (doGet action=load). ~75 caracteres em vez
-                    de ~450, porque os links longos chegavam partidos ao telemóvel.
+/* DOIS FORMATOS DE LINK, e os dois têm de funcionar:
+     ?i=<id>      — o link CURTO: só o id; o payload vem do relé (doGet action=load). ~75 caracteres
+                    em vez de ~450, porque os links longos chegavam partidos ao telemóvel.
+     ?q=<base64>  — o link LONGO: o payload inteiro no URL, assinado com `s`. É o recurso de quando
+                    o relé não guardou o payload.
    Se o relé não responder, mostra-se um erro claro em vez de "link inválido" — a causa é
    outra (rede/relé em baixo) e o cliente merece saber que o link está bom. */
 function dec2(s){ try{ return JSON.parse(s); }catch(e){ return null; } }
