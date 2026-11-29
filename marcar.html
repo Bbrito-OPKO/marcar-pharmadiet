@@ -91,17 +91,6 @@
   .btn.cal{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
   .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
   .err{color:#C0392B;font-size:14px}
-  /* v:3 (11/11/2026, fase 3): as 3 horas reservadas -- um botao grande por hora, sem calendario */
-  .tres-h1{white-space:normal}
-  .hint3{color:var(--muted);font-size:14px;line-height:1.5;margin:-8px 0 12px}
-  .tres{display:flex;flex-direction:column;gap:10px;max-width:420px}
-  .opc{border:1.5px solid transparent;background:#EAF2FB;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:800;color:var(--navy);cursor:pointer;text-align:left;font-family:inherit;transition:.15s;min-height:52px}
-  .opc .opc-wd{text-transform:capitalize}
-  @media (hover:hover){.opc:hover{border-color:#9CC0E8}}
-  .opc.sel{background:var(--navy);color:#fff}
-  .opc:active{transform:scale(.98)}
-  .confbtn.tres-conf,.tres-err{max-width:420px}
-  .tres-livre{margin-top:6px;max-width:420px}
   /* CALENDARIO EM CIMA, HORAS EM BAIXO, em todas as larguras (decisao do Bruno, 28/11/2026). O
      cartao fica com 680 px no maximo, para os dias nao esticarem; as horas vao em tantas colunas
      quantas couberem. Os blocos de 760 px mais abaixo acertam o telemovel. */
@@ -288,7 +277,7 @@ if(typeof document.addEventListener==='function')document.addEventListener('keyd
    não há tempo de viagem desde/para outra visita, ou o dia já é de uma zona que não dá para juntar.
    O seletor livre (outro dia, ou outra hora no dia) NÃO os oferece; e se o relé recusar na mesma
    (`impossivel`: a agenda mudou entre o abrir e o clique) a página volta a pedir a lista e diz isto.
-   Sem `x`/`f` (links v:2/v:3) nada se trava aqui: o pedido vai ao Bruno. */
+   Sem `x`/`f` (link v:2) nada se trava aqui: o pedido vai ao Bruno. */
 var AVISO_IMPOSSIVEL='Esse dia ou hora já não está disponível. Escolha outro, por favor.';
 var AVISO_HORA_IMP='Essa hora não está disponível nesse dia. Escolha outra, por favor.';
 var IMP=null;   // {f:[iso], x:{iso:[[a,b]]}} do relé, ou null
@@ -309,7 +298,7 @@ function render(payloadPronto,viva,abrirDia){
      estava aberto quando o relé disse `ocupada` (volta a abrir-se, sem mensagem nenhuma).
      DADO = o payload tal como veio: é dele que sai o `id` e o recurso quando a 2.ª leitura falha. */
   var DADO=data;
-  /* SEM HORAS FRESCAS (B1 parte 4): só no link CURTO v:4 (`payloadPronto`). Os v:2/v:3 e o longo ficam
+  /* SEM HORAS FRESCAS (B1 parte 4): só no link CURTO v:4 (`payloadPronto`). O v:2 e o longo ficam
      como estão: nem aviso, nem `ag`. `viva.fr`/`viva.ag` vêm do `vivaDe`; sem `viva` não são frescas. */
   var CURTO4=!!(payloadPronto&&data&&data.v===4);
   var SEMFR=CURTO4&&!(viva&&viva.fr===true);
@@ -407,6 +396,10 @@ function render(payloadPronto,viva,abrirDia){
   // pendente de confirmação → variante certa ao reabrir.
   var prev=data.id?marcPrev(lsGet(LSK)):null;
   if(prev){var pd=prev.indexOf('ap|')===0;done(pd?prev.slice(3):prev,true,pd);return;}
+  /* LINK v:3 (as "3 horas reservadas"): não vale. Mostra o ecrã da recusa `auth`/`k` e não desenha o
+     calendário (o do v:2 não confere a agenda), por isso nenhum pedido sai. O v:3 já marcado (acima) ou
+     com os dias todos passados (mais acima) mostra isso. */
+  if(data.v===3){recusado('auth');return;}
   // calendário 4 semanas (Seg–Sex) a partir da segunda da 1.ª semana com vaga (oferecida ou alternativa)
   // v:4 com a lista viva vazia: a partir da semana de hoje (ao fim de semana, da seguinte)
   var start;
@@ -659,43 +652,6 @@ function render(payloadPronto,viva,abrirDia){
       if(first){first=false;timesEl.scrollIntoView({behavior:'smooth',block:'nearest'});}
     }
     draw();
-  }
-  /* v:3 -- AS HORAS RESERVADAS (11/11/2026, fase 3 do desenho "3 horas reservadas"). O link leva SO as
-     horas guardadas para este cliente (uma por dia; 3, ou 2 quando nao ha maneira de fazer 3). Em vez
-     do calendario: um botao por hora e, por baixo, "Nenhuma da -- propor outro dia/hora", que abre o
-     seletor livre de sempre (`pickFreeDay`: o pedido vai com `ap=1` e cai nas Sugestoes do Bruno). O
-     toque numa hora SELECIONA; o botao verde de baixo e que envia -- o mesmo passo de confirmacao dos
-     chips, pela mesma razao (um toque acidental no telemovel nao marca nada). As horas que ja passaram
-     ja sairam no `semPassado`. Os links v:2 e anteriores nao passam aqui: continuam com o calendario.
-     Corre no FIM do `render` de proposito: o `_tentativas` e o `NOTA_PEND` (que o `enviar` e o
-     `pickFreeDay` usam) so ficam com valor depois de declarados mais acima. */
-  if(data.v===3){
-    var opc=[]; dates.forEach(function(iso){byDate[iso].starts.forEach(function(t){opc.push(iso+'T'+t);});});
-    var selO=null, errO=false;
-    var drawTres=function(){
-      var hh='<h1 class="tres-h1">Olá! 👋 Guardei estas horas para si</h1><p class="hint3">Escolha a que lhe der mais jeito:</p><div class="tres">';
-      opc.forEach(function(o){var f=fmt(o);hh+='<button class="opc'+(o===selO?' sel':'')+'" type="button" data-o="'+o+'"><span class="opc-wd">'+f.wd+'</span>, '+f.dm+' às '+f.hr+'</button>';});
-      hh+='</div>';
-      if(errO){
-        hh+='<div class="senderr tres-err">Não foi possível enviar o pedido. Verifique a ligação e tente de novo — ou responda diretamente à mensagem que recebeu.</div>'
-          +'<button class="confbtn tres-conf" type="button">Tentar novamente</button>';
-      }else if(selO){
-        var fs=fmt(selO);
-        hh+='<button class="confbtn tres-conf" type="button">Confirmar — '+fs.wd.slice(0,3)+', '+fs.dm+' às '+fs.hr+'</button>';
-      }
-      hh+='<button class="altbtn" type="button">Nenhuma dá — propor outro dia/hora</button><div class="pane-times tres-livre" id="times"></div>';
-      card.innerHTML=hh;
-      timesEl=document.getElementById('times');
-      timesEl.style.borderLeft='none'; timesEl.style.padding='0';
-      card.querySelectorAll('.opc').forEach(function(b){b.onclick=function(){selO=b.getAttribute('data-o');errO=false;drawTres();};});
-      card.querySelectorAll('.confbtn.tres-conf').forEach(function(b){b.onclick=function(){enviar(selO,0,b,function(){errO=true;drawTres();});};});
-      card.querySelectorAll('.altbtn').forEach(function(b){b.onclick=function(){
-        selO=null; errO=false;
-        card.querySelectorAll('.opc').forEach(function(z){z.classList.remove('sel');});
-        card.querySelectorAll('.confbtn.tres-conf,.tres-err').forEach(function(z){z.parentNode.removeChild(z);});
-        pickFreeDay();};});
-    };
-    drawTres();
   }
   // v:4 depois de um `ocupada`: o dia que estava aberto volta a abrir-se, se ainda tiver horas
   if(abrirDia&&data.v===4){card.querySelectorAll('.cell.avail').forEach(function(c){if(c.dataset.iso===abrirDia)pickDay(abrirDia,c);});}
