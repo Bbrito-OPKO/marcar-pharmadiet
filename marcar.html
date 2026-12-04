@@ -369,13 +369,17 @@ function render(payloadPronto,viva,abrirDia){
      e não desenha nada, por isso nenhum pedido sai. Um formato novo nasce recusado até ser declarado
      aqui. O link já marcado (acima) ou com os dias todos passados (mais acima) mostra isso. */
   if(data.v!==2&&data.v!==4){recusado('auth');return;}
-  // calendário 4 semanas (Seg–Sex) a partir da segunda da 1.ª semana com vaga
+  // calendário (Seg–Sex) a partir da segunda da 1.ª semana com vaga: 4 semanas, ou as que forem
+  // precisas até ao último dia com vaga (um link enviado a meio da semana leva essa semana e mais 4),
+  // no máximo 6.
   // v:4 com a lista viva vazia: a partir da semana de hoje (ao fim de semana, da seguinte)
   var start;
   if(vivaVazia){start=parseD(HOJE);if(start.getDay()===6)start.setDate(start.getDate()+2);else if(start.getDay()===0)start.setDate(start.getDate()+1);}
   else start=parseD(dates[0]);
   var off=(start.getDay()+6)%7; start.setDate(start.getDate()-off);
-  var cells=[]; for(var w=0;w<4;w++){for(var wd=0;wd<5;wd++){var dt=new Date(start);dt.setDate(dt.getDate()+w*7+wd);cells.push(isoOf(dt));}}
+  var nSem=4;
+  if(!vivaVazia&&dates.length){var ultD=parseD(dates[dates.length-1]);var nsU=Math.floor(Math.round((ultD-start)/86400000)/7)+1;if(nsU>nSem)nSem=Math.min(nsU,6);}
+  var cells=[]; for(var w=0;w<nSem;w++){for(var wd=0;wd<5;wd++){var dt=new Date(start);dt.setDate(dt.getDate()+w*7+wd);cells.push(isoOf(dt));}}
   var lastc=parseD(cells[cells.length-1]);
   var titulo=MES[start.getMonth()]+(start.getMonth()!==lastc.getMonth()?(' – '+MES[lastc.getMonth()]):'');
   var h=SEMFR?'<div class="avisohf">'+AVISO_SEM_FRESCAS+'<button class="morebtn atualizar" type="button">Atualizar horas</button></div>':'';
